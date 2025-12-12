@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mini Blog</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Materialize (Material Design) CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css" rel="stylesheet" />
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+    /* Styles supplémentaires pour le mini blog */
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    .fixed-action-btn {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 1000;
+    }
+    .card-img-top {
+      object-fit: cover;
+      height: 200px;
+    }
+    .post-meta {
+      font-size: 0.85rem;
+      color: #6c757d;
+    }
+
+    /* Force Materialize inputs to display nicely alongside bootstrap */
+    .input-field label {
+      left: 0.75rem;
+    }
+
+    @media (max-width: 767px) {
+      .card-img-top { height: 180px; }
+    }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+      <div class="container">
+        <a class="navbar-brand" href="#">Mini Blog</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item"><a class="nav-link" href="#">Accueil</a></li>
+            <li class="nav-item"><a class="nav-link" href="#">À propos</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <header class="py-4 bg-light mb-4">
+      <div class="container">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h1 class="h3 mb-0">Bienvenue sur le Mini Blog</h1>
+            <p class="text-muted">Un petit exemple frontend utilisant Bootstrap et Material Design.</p>
+          </div>
+          <div class="col-md-4 text-md-end">
+            <a class="btn btn-outline-primary" href="#" id="clearBtn">Tout effacer</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container mb-5">
+      <div class="row">
+        <div class="col-lg-8" id="postsColumn">
+          <!-- Posts seront injectés ici -->
+        </div>
+        <aside class="col-lg-4">
+          <div class="card mb-3">
+            <div class="card-body">
+              <h5 class="card-title">Rechercher</h5>
+              <div class="input-group">
+                <input id="searchInput" class="form-control" placeholder="Rechercher un post...">
+                <button id="searchBtn" class="btn btn-primary">OK</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">À propos</h5>
+              <p class="card-text">Exemple simple de blog côté client. Les posts sont stockés dans le `localStorage`.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Floating Action Button (Materialize style) -->
+    <div class="fixed-action-btn">
+      <a class="btn-floating btn-large red" id="openAdd">
+        <i class="large material-icons">add</i>
+      </a>
+    </div>
+
+    <!-- Modal Structure (Materialize) -->
+    <div id="modalAdd" class="modal">
+      <div class="modal-content">
+        <h4>Ajouter un post</h4>
+        <div class="row">
+          <form class="col s12" id="postForm">
+            <div class="row">
+              <div class="input-field col s12">
+                <input id="title" type="text" required>
+                <label for="title">Titre</label>
+              </div>
+              <div class="input-field col s12">
+                <input id="author" type="text" required>
+                <label for="author">Auteur</label>
+              </div>
+              <div class="input-field col s12">
+                <input id="image" type="url">
+                <label for="image">URL image (optionnel)</label>
+              </div>
+              <div class="input-field col s12">
+                <textarea id="content" class="materialize-textarea" required></textarea>
+                <label for="content">Contenu</label>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="modal-close btn btn-secondary me-2" type="button">Annuler</button>
+              <button class="btn btn-primary" type="submit">Publier</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts: Bootstrap bundle then Materialize then app -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // Init Materialize components
+      var modals = document.querySelectorAll('.modal');
+      M.Modal.init(modals);
+      var fabs = document.querySelectorAll('.fixed-action-btn');
+      M.FloatingActionButton.init(fabs);
+
+      const postsKey = 'mini_blog_posts_v1';
+      const postForm = document.getElementById('postForm');
+      const postsColumn = document.getElementById('postsColumn');
+      const openAdd = document.getElementById('openAdd');
+      const modalElem = document.getElementById('modalAdd');
+      const modalInstance = M.Modal.getInstance(modalElem);
+      const clearBtn = document.getElementById('clearBtn');
+      const searchInput = document.getElementById('searchInput');
+      const searchBtn = document.getElementById('searchBtn');
+
+      let posts = loadPosts();
+      renderPosts(posts);
+
+      openAdd.addEventListener('click', () => modalInstance.open());
+
+      postForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('title').value.trim();
+        const author = document.getElementById('author').value.trim();
+        const image = document.getElementById('image').value.trim();
+        const content = document.getElementById('content').value.trim();
+        if (!title || !author || !content) return;
+        const post = {
+          id: Date.now(),
+          title,
+          author,
+          image: image || null,
+          content,
+          createdAt: new Date().toISOString(),
+        };
+        posts.unshift(post);
+        savePosts(posts);
+        renderPosts(posts);
+        postForm.reset();
+        M.updateTextFields();
+        modalInstance.close();
+      });
+
+      clearBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (!confirm('Effacer tous les posts ?')) return;
+        posts = [];
+        savePosts(posts);
+        renderPosts(posts);
+      });
+
+      searchBtn.addEventListener('click', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) return renderPosts(posts);
+        const filtered = posts.filter(p => p.title.toLowerCase().includes(q) || p.content.toLowerCase().includes(q) || p.author.toLowerCase().includes(q));
+        renderPosts(filtered);
+      });
+
+      function loadPosts() {
+        try {
+          const raw = localStorage.getItem(postsKey);
+          return raw ? JSON.parse(raw) : samplePosts();
+        } catch (e) {
+          return samplePosts();
+        }
+      }
+
+      function savePosts(list) {
+        localStorage.setItem(postsKey, JSON.stringify(list));
+      }
+
+      function renderPosts(list) {
+        if (!postsColumn) return;
+        postsColumn.innerHTML = '';
+        if (!list || list.length === 0) {
+          postsColumn.innerHTML = '<div class="alert alert-info">Aucun post. Utilisez le bouton + pour en ajouter.</div>';
+          return;
+        }
+        list.forEach(p => {
+          const card = document.createElement('div');
+          card.className = 'card mb-4';
+          const imgHtml = p.image ? `<img src="${escapeHtml(p.image)}" alt="" class="card-img-top">` : '';
+          card.innerHTML = `
+            ${imgHtml}
+            <div class="card-body">
+              <h5 class="card-title">${escapeHtml(p.title)}</h5>
+              <p class="post-meta mb-2">Par ${escapeHtml(p.author)} — ${new Date(p.createdAt).toLocaleString()}</p>
+              <p class="card-text">${escapeHtml(p.content)}</p>
+            </div>
+          `;
+          postsColumn.appendChild(card);
+        });
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>\"']/g, function (m) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[m]; });
+      }
+
+      function samplePosts() {
+        return [
+          {
+            id: 1,
+            title: 'Premier post',
+            author: 'Admin',
+            image: null,
+            content: 'Bienvenue sur le mini blog ! Utilisez le bouton + pour ajouter des posts.',
+            createdAt: new Date().toISOString(),
+          }
+        ];
+      }
+    });
+    </script>
+  </body>
+</html>
